@@ -1,0 +1,45 @@
+name: Test
+
+on:
+    push:
+        branches: [main]
+    pull_request:
+    workflow_dispatch:
+
+permissions:
+    contents: read
+
+jobs:
+    action:
+        name: Action
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v7
+              with:
+                  persist-credentials: false
+
+            - name: Commit a lockfile on this runner
+              run: |
+                  printf 'GEM\n  remote: https://rubygems.org/\n  specs:\n    rack (3.2.4)\n' > Gemfile.lock
+                  git add Gemfile.lock
+                  git -c user.name=CI -c user.email=ci@example.test commit --quiet --message 'Add a lockfile'
+
+            - name: Print a report
+              uses: ./
+              with:
+                  ref: HEAD
+                  dry-run: true
+
+            - name: Send a report without a token
+              id: without-token
+              continue-on-error: true
+              uses: ./
+              with:
+                  url: https://strider.invalid
+                  ref: HEAD
+
+            - name: Check that it failed
+              if: steps.without-token.outcome != 'failure'
+              run: |
+                  echo "::error::A report without a token must fail"
+                  exit 1

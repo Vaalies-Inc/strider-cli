@@ -1,0 +1,61 @@
+name: Report to Strider
+description: Sends the dependencies of a repo to Strider, which looks for known vulnerabilities
+
+inputs:
+    url:
+        description: The address of Strider. Not needed for a dry run.
+        default: ''
+    token:
+        description: The token of the target in Strider. Not needed for a dry run.
+        default: ''
+    ref:
+        description: The Git ref to report. The default is the branch of the workflow run.
+        default: ''
+    dry-run:
+        description: Set it to true to print the report and send nothing.
+        default: 'false'
+
+runs:
+    using: composite
+    steps:
+        - name: Install the strider command
+          id: install
+          shell: bash
+          env:
+              DOWNLOADS: https://github.com/Vaalies-Inc/strider-cli/releases/download/v0.1.0
+              BINARY: strider-linux-amd64
+          run: |
+              if [ "$RUNNER_OS-$RUNNER_ARCH" != Linux-X64 ]; then
+                  echo "::error::The strider command runs only on Linux with amd64, and this runner is $RUNNER_OS-$RUNNER_ARCH."
+                  exit 1
+              fi
+
+              folder="$(mktemp -d "$RUNNER_TEMP/strider.XXXXXX")"
+              curl --fail --silent --show-error --location --retry 3 --output "$folder/$BINARY" "$DOWNLOADS/$BINARY"
+              cp "$GITHUB_ACTION_PATH/$BINARY.sha256" "$folder"
+              (cd "$folder" && sha256sum --check "$BINARY.sha256")
+              chmod +x "$folder/$BINARY"
+              echo "command=$folder/$BINARY" >> "$GITHUB_OUTPUT"
+
+        - name: Report the dependencies
+          shell: bash
+          env:
+              COMMAND: ${{ steps.install.outputs.command }}
+              REPORTED_REF: ${{ inputs.ref || format('origin/{0}', github.ref_name) }}
+              DRY_RUN: ${{ inputs.dry-run }}
+              STRIDER_URL: ${{ inputs.url }}
+              STRIDER_TOKEN: ${{ inputs.token }}
+              GIT_CONFIG_COUNT: 1
+              GIT_CONFIG_KEY_0: safe.directory
+              GIT_CONFIG_VALUE_0: '*'
+          run: |
+              if [ "$DRY_RUN" = true ]; then
+                  "$COMMAND" report --ref "$REPORTED_REF" --dry-run
+                  exit
+              fi
+              if [[ "$GITHUB_EVENT_NAME" == pull_request* ]]; then
+                  echo "::error::A report describes the default branch, so a pull request must not send one. Use dry-run to test."
+                  exit 1
+              fi
+
+              "$COMMAND" report --ref "$REPORTED_REF"
