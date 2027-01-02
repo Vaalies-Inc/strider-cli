@@ -41,7 +41,7 @@ and the token of your target.
                  with:
                      persist-credentials: false
 
-               - uses: Vaalies-Inc/strider-cli@v0.1.0
+               - uses: Vaalies-Inc/strider-cli@v0.2.0
                  with:
                      url: ${{ vars.STRIDER_URL }}
                      token: ${{ secrets.STRIDER_TOKEN }}
@@ -81,8 +81,8 @@ The command runs on Linux with amd64. It needs no libraries. Only `strider repor
 needs Git.
 
 ```sh
-curl -fsSLO https://github.com/Vaalies-Inc/strider-cli/releases/download/v0.1.0/strider-linux-amd64
-curl -fsSLO https://github.com/Vaalies-Inc/strider-cli/releases/download/v0.1.0/strider-linux-amd64.sha256
+curl -fsSLO https://github.com/Vaalies-Inc/strider-cli/releases/download/v0.2.0/strider-linux-amd64
+curl -fsSLO https://github.com/Vaalies-Inc/strider-cli/releases/download/v0.2.0/strider-linux-amd64.sha256
 sha256sum --check strider-linux-amd64.sha256
 sudo install -m 755 strider-linux-amd64 /usr/local/bin/strider
 strider --version
@@ -99,7 +99,7 @@ and the line for cron. Add `--dry-run` to see what the command would send.
 - The token of a target can only send data for that target. It cannot read
   anything from Strider. When a token leaks, replace it in Strider.
 - The action checks the command against the checksum in this repo before it runs
-  it. To pin both, use the full commit SHA in place of `v0.1.0`.
+  it. To pin both, use the full commit SHA in place of `v0.2.0`.
 - The action refuses to send a report from a pull request.
 - A report holds the names and versions of your packages, the paths of the
   lockfiles, the ref and the commit SHA. It holds no code.
